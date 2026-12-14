@@ -46,6 +46,16 @@
 <input type="password" id="pw" placeholder="Type a password">
 <button onclick="checkPassword()">Check</button>
 <p id="pwResult"></p>
+
+<h2>Phishing Awareness Quiz</h2>
+<p id="qText"></p>
+<div id="qButtons">
+  <button onclick="answer(true)">Phishing</button>
+  <button onclick="answer(false)">Safe</button>
+</div>
+<p id="qFeedback"></p>
+<button id="qNext" onclick="nextQ()" style="display:none">Next</button>
+
 <script>
 function toIp(n) {
   return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
@@ -110,6 +120,73 @@ function checkPassword() {
   out.innerHTML = "Strength: <b>" + levels[score] + "</b> (" + score + "/5)" +
     (tips.length ? "<br>Tips: " + tips.join(", ") : "");
 }
+const scenarios = [
+  { text: "Email from support@g00gle-security.com: 'Unusual sign-in detected. Verify your password within 24 hours or your account will be closed.'",
+    phishing: true,
+    why: "The domain uses zeros instead of the letter o, it creates urgency, and it asks for your password." },
+  { text: "Email from noreply@github.com two minutes after you clicked 'Forgot password': 'Use this link to reset your password. Ignore this if it wasn't you.'",
+    phishing: false,
+    why: "You asked for it, the sender domain is official, and there's no pressure." },
+  { text: "WhatsApp message: 'Congratulations! You won a free phone. Open bit.ly/claim-prize and enter your mobile money PIN to receive it.'",
+    phishing: true,
+    why: "It's an unexpected prize with a shortened link, and it asks for your PIN. Nobody legitimate asks for your PIN." },
+  { text: "Email: 'Your university portal password expires today. Log in at university-portal.login-verify.net'",
+    phishing: true,
+    why: "The real domain is the part just before the final dot: login-verify.net, not the university's." },
+  { text: "Your lecturer emails from their official university address with the exam date. There are no links and no requests for personal details.",
+    phishing: false,
+    why: "It's expected, the sender is official, and it asks for nothing sensitive." },
+  { text: "Email from 'the CEO': 'I'm in a meeting. Buy 5 gift cards and send me the codes now. Keep this confidential.'",
+    phishing: true,
+    why: "It combines urgency, secrecy and gift cards, which is a classic scam pattern." }
+];
+
+let qi = 0, qScore = 0, answered = false;
+
+function showQ() {
+  answered = false;
+  document.getElementById("qText").textContent = (qi + 1) + "/" + scenarios.length + ": " + scenarios[qi].text;
+  document.getElementById("qFeedback").textContent = "";
+  document.getElementById("qButtons").style.display = "block";
+  document.getElementById("qNext").style.display = "none";
+}
+
+function answer(sayPhishing) {
+  if (answered) return;
+  answered = true;
+  const s = scenarios[qi];
+  const correct = sayPhishing === s.phishing;
+  if (correct) qScore++;
+  document.getElementById("qFeedback").textContent =
+    (correct ? "Correct! " : "Not quite. ") + (s.phishing ? "This is phishing. " : "This is safe. ") + s.why;
+  const next = document.getElementById("qNext");
+  next.textContent = qi === scenarios.length - 1 ? "See my score" : "Next";
+  next.style.display = "inline-block";
+}
+
+function nextQ() {
+  qi++;
+  if (qi >= scenarios.length) {
+    document.getElementById("qText").textContent = "Your score: " + qScore + "/" + scenarios.length;
+    document.getElementById("qFeedback").textContent =
+      qScore >= 5 ? "Great eye! Stay suspicious of urgency and look-alike links." : "Keep practising: check the sender, the link and any pressure.";
+    document.getElementById("qButtons").style.display = "none";
+    const next = document.getElementById("qNext");
+    next.textContent = "Play again";
+    next.onclick = restartQ;
+  } else {
+    showQ();
+  }
+}
+
+function restartQ() {
+  qi = 0;
+  qScore = 0;
+  document.getElementById("qNext").onclick = nextQ;
+  showQ();
+}
+
+showQ();
 </script>
 </body>
 </html>
